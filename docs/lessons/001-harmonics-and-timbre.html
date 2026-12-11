@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101416">
+  <meta name="description" content="Одна нота, восемь составляющих. Собираем звук из синусоид и исследуем, откуда берётся его характер.">
+  <title>001 / Гармоники и тембр — INIT PATCH</title>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script type="module" src="../assets/synth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header wrap">
+    <a class="brand" href="../index.html" aria-label="INIT PATCH — главная"><span class="brand-mark" aria-hidden="true">ip</span> INIT PATCH</a>
+    <nav aria-label="Главная навигация"><a href="../index.html#journal">Дневник</a><a href="../index.html#about">О проекте</a></nav>
+  </header>
+  <main id="main"><div class="wrap article-top"><a class="back-link" href="../index.html#journal">Все записи</a><span>Основы синтеза / 7 минут + практика</span></div>
+<article>
+  <header class="article-header reading"><div class="eyebrow">Запись 001</div><h1><span class="article-number">001 / </span>Гармоники<br>и тембр</h1><p class="lead">Одна нота может быть мягкой, колкой или почти пустой. Попробуем собрать её из простых составляющих — и услышать разницу.</p></header>
+  <div class="reading prose"><p>Начнём с долгого, неподвижного звука. У него нет мелодии и ритма, зато можно внимательно рассмотреть его внутреннее устройство. Для этого опыта нам хватит восьми синусоид.</p><h2>Частоты, которые складываются</h2><p>Выберем основную частоту 110 Гц. Первая гармоника совпадает с ней. Вторая колеблется вдвое быстрее — 220 Гц, третья втрое — 330 Гц. Дальше действует то же правило: частота гармоники равна основной частоте, умноженной на её номер.</p><p>Если сложить эти колебания с разной амплитудой, получится новый сигнал. Его спектр покажет, какие частоты присутствуют и насколько велика каждая составляющая. Так можно строить звук методом <strong>аддитивного синтеза</strong>.</p><aside class="margin-note"><strong>Гармоника ≠ обертон по номеру</strong><p>Первая гармоника — основной тон. Первый обертон расположен выше него; у гармонического звука это вторая гармоника.</p></aside><h2>Лаборатория: собери свой тембр</h2><p>Запусти звук и двигай ползунки. Частоты остаются прежними, меняется только их соотношение. Графики работают и без воспроизведения.</p></div>
+  <section class="lab wrap" aria-labelledby="lab-title">
+    <div class="lab-header"><div><div class="eyebrow">Интерактивный эксперимент</div><h2 id="lab-title">Восемь гармоник</h2></div><div class="frequency-badge">110 <span>Гц / A2</span></div></div>
+    <noscript><p class="notice">Для звука и графиков включите JavaScript. Статья доступна без него.</p></noscript>
+    <div id="synth" hidden>
+      <div class="transport"><button id="play" class="play-button" type="button" aria-pressed="false">Play · Слушать</button><span id="audio-status" role="status" aria-live="polite">Звук выключен</span><label class="volume-label" for="volume">Выход <input id="volume" type="range" min="0" max="100" step="1" value="35" aria-describedby="volume-note"><output id="volume-value" for="volume">35%</output></label></div>
+      <div class="preset-row"><span>Начать с формы</span><div class="presets" role="group" aria-label="Пресеты"><button type="button" data-preset="sine" aria-pressed="true">Синус</button><button type="button" data-preset="saw" aria-pressed="false">Пила</button><button type="button" data-preset="square" aria-pressed="false">Квадрат</button></div><span id="preset-name">Синус</span></div>
+      <div class="harmonics" id="harmonics"></div>
+      <div class="plots"><figure><figcaption><strong>Спектр</strong><span>Относительные амплитуды</span></figcaption><canvas id="spectrum" role="img" aria-label="Спектр восьми гармоник; точные значения указаны у ползунков"></canvas><div class="plot-axis"><span>110 Гц</span><span>880 Гц</span></div></figure><figure><figcaption><strong>Форма волны</strong><span>Два периода / 18,18 мс</span></figcaption><canvas id="waveform" role="img" aria-label="Расчётная форма суммы синусоид"></canvas><div class="plot-axis"><span>0 мс</span><span>18,18 мс</span></div></figure></div>
+      <p class="lab-explanation">Спектр показывает заданные амплитуды до общего ослабления. Форма волны рассчитана из тех же гармоник с общей нулевой фазой; масштаб по вертикали фиксирован. Это модель сигнала, а не измерение микрофоном.</p>
+      <p class="sound-note" id="volume-note">Начните с низкой громкости устройства. Выход ограничен пиковым уровнем −18,4 dBFS, но громкость в наушниках зависит и от устройства. При уходе со страницы звук останавливается.</p>
+    </div>
+  </section>
+  <div class="reading prose"><h2>Три маленьких опыта</h2><ol class="experiments"><li><strong>Добавьте одну деталь.</strong> Выберите «Синус», затем поднимите третью гармонику до 50%. Верните её в ноль и повторите. Попробуйте описать различие своими словами, без оценки «лучше» или «хуже».</li><li><strong>Найдите роль чётных гармоник.</strong> Выберите «Пила», затем «Квадрат». Во втором пресете остаются номера 1, 3, 5 и 7. Сравните спектры и характер звучания. Общее ослабление предотвращает перегрузку, но не уравнивает воспринимаемую громкость.</li><li><strong>Уберите основную частоту.</strong> В пресете «Пила» опустите первую гармонику в ноль. Оставшиеся частоты всё ещё кратны 110 Гц. Может ли слух продолжать ощущать исходную высоту? Это повод исследовать эффект отсутствующего основного тона, а не обязательный результат для каждого слушателя.</li></ol><h2>Почему пила не совсем пила?</h2><p>У идеальной пилообразной волны бесконечно много гармоник; амплитуда убывает как 1/n. У идеального квадрата остаются только нечётные гармоники с тем же законом убывания. Здесь предел — восемь составляющих. Поэтому углы сглажены, а возле резких переходов видны колебания: это конечное приближение, не ошибка графика.</p><h2>Тембр шире одного спектра</h2><p>Наш эксперимент изолирует лишь один фактор — соотношение гармоник. У реального инструмента важны также начало звука, затухание, шум, негармонические составляющие и то, как спектр меняется во времени. Одного неподвижного спектра недостаточно, чтобы полностью описать голос или удар по струне.</p><p>Практический вывод для следующего патча: сначала выберите состав звука, затем подумайте, как он будет развиваться. Даже несколько простых колебаний дают полезную отправную точку.</p><div class="takeaway"><div class="eyebrow">Заметка в дневник</div><p>Меняя амплитуды гармоник, мы меняем характер звука. Слушать полезнее по одному изменению за раз.</p></div><section class="sources" aria-labelledby="source-title"><h2 id="source-title">Источник и примечания</h2><p>Отправная точка: <a href="https://synthbasics.com/learn/harmonics-and-timbre" target="_blank" rel="noopener noreferrer">Synth Basics — Harmonics &amp; Timbre</a> (английский, проверено 12 декабря 2026). Эта запись написана самостоятельно; это не дословный перевод. Текст, интерфейс, задания и код демонстрации подготовлены для INIT PATCH.</p><p>Техническая справка: <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API" target="_blank" rel="noopener noreferrer">Web Audio API / MDN</a>. Демонстрация синтезирует звук в браузере, не использует записи и не запрашивает доступ к микрофону.</p></section><a class="text-link article-end" href="../index.html#journal">Вернуться к дневнику <span aria-hidden="true">+</span></a></div>
+</article>
+</main>
+  <footer class="site-footer wrap"><a class="brand footer-brand" href="../index.html">INIT PATCH</a><p>Изучать звук. Сохранять открытия.</p><span>Дневник синтеза / на русском</span></footer>
+</body>
+</html>

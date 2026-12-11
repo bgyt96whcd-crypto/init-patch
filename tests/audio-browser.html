@@ -1,0 +1,24 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>INIT PATCH — проверка Web Audio</title><style>body{font:16px/1.6 monospace;padding:32px;background:#f5f6f7;color:#151a1d}li{margin:12px 0}.pass{color:#17683a}.fail{color:#a32222}</style><h1>Проверка настоящего Web Audio</h1><p>OfflineAudioContext: рендер аудиосигнала без звука на динамиках.</p><ul id="results"></ul><p id="status">Проверка…</p><script type="module">
+import {HarmonicEngine, PRESETS} from '../docs/assets/audio-engine.js';
+let failures=0;
+function report(name,ok,details=''){const li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=`${ok?'PASS':'FAIL'} · ${name} ${details}`;document.querySelector('#results').append(li);if(!ok)failures++;}
+async function render(preset, action) {
+ const offline=new OfflineAudioContext(1,48000,48000);
+ class Adapter {constructor(){this.state='running';this.currentTime=0;this.destination=offline.destination;this.createGain=offline.createGain.bind(offline);this.createOscillator=offline.createOscillator.bind(offline);}async resume(){}}
+ const engine=new HarmonicEngine(Adapter);engine.setVolume(100);engine.setAmplitudes(preset);await engine.play();if(action)await action(engine);return (await offline.startRendering()).getChannelData(0);
+}
+function peak(samples,start=0){let m=0;for(let i=start;i<samples.length;i++)m=Math.max(m,Math.abs(samples[i]));return m;}
+function magnitude(samples,f){let re=0,im=0;const start=24000,n=24000;for(let i=0;i<n;i++){const angle=2*Math.PI*f*i/48000;re+=samples[start+i]*Math.cos(angle);im+=samples[start+i]*Math.sin(angle);}return 2*Math.hypot(re,im)/n;}
+try{
+for(const [name,preset] of Object.entries(PRESETS)){
+ const samples=await render(preset);const p=peak(samples);report(`${name}: выход ≤ 0.12`,p<=.120001&&p>.001,`peak=${p.toFixed(6)}`);
+ const fundamental=magnitude(samples,110);
+ const ratios=preset.map((v,i)=>Math.abs(magnitude(samples,110*(i+1))/fundamental-v)<.002);
+ report(`${name}: частоты и соотношения всех 8 гармоник`,ratios.every(Boolean));
+}
+const silent=await render(Array(8).fill(0));report('Нулевые амплитуды: тишина',peak(silent)===0);
+const stopped=await render(PRESETS.saw,e=>{e.context.currentTime=.5;e.stop();});report('Stop: полная тишина после затухания',peak(stopped,36000)===0);
+const restart=await render(Array(8).fill(1),async e=>{e.context.currentTime=.4;e.stop();await e.play();});report('Быстрый Stop/Play: уровень ограничен',peak(restart)<=.120001);
+}catch(error){report('Browser audio render',false,error.message);}
+document.querySelector('#status').textContent=failures?`FAIL: ${failures}`:'PASS: все проверки пройдены';
+</script></html>
