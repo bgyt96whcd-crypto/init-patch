@@ -56,6 +56,7 @@ play.addEventListener('click', async () => {
   if (engine.active) { setStopped(); return; }
   play.disabled = true;
   try {
+    document.dispatchEvent(new Event('initpatch:play-synth'));
     const started = await engine.play();
     if (!started || document.hidden) { setStopped(); return; }
     play.textContent = 'Stop · Остановить';
@@ -67,6 +68,7 @@ play.addEventListener('click', async () => {
 });
 
 engine.onInterruption = () => setStopped('Звук приостановлен. Нажмите Play.');
+document.addEventListener('initpatch:stop-synth', () => setStopped());
 document.querySelector('#volume').addEventListener('input', event => {
   engine.setVolume(event.target.value);
   document.querySelector('#volume-value').textContent = `${engine.volume}%`;
@@ -85,7 +87,7 @@ function prepare(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   ctx.scale(ratio, ratio);
-  ctx.strokeStyle = '#26363d';
+  ctx.strokeStyle = '#303438';
   ctx.lineWidth = 1;
   for (let n = 0; n <= 4; n++) {
     const y = 5 + n * (rect.height - 10) / 4;
@@ -100,10 +102,10 @@ function draw() {
     const { ctx, width, height } = spectrum;
     const slot = width / 8;
     amplitudes.forEach((amplitude, i) => {
-      ctx.fillStyle = '#ff7954';
+      ctx.fillStyle = '#dedfda';
       const bar = amplitude * (height - 24);
       ctx.fillRect(slot * i + slot * 0.3, height - 19 - bar, slot * 0.4, Math.max(1, bar));
-      ctx.fillStyle = '#a9b9c0'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#a0a4aa'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
       ctx.fillText(String(i + 1), slot * (i + 0.5), height - 3);
     });
   }
@@ -111,7 +113,7 @@ function draw() {
   if (wave) {
     const { ctx, width, height } = wave;
     const values = coefficients(amplitudes);
-    ctx.strokeStyle = '#ff7954'; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.strokeStyle = '#dedfda'; ctx.lineWidth = 2; ctx.beginPath();
     for (let x = 0; x <= width; x++) {
       const y = height / 2 - waveAt(x / width * 2, values) * (height / 2 - 8);
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);

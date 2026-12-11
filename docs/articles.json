@@ -1,0 +1,12 @@
+[
+  {
+    "number": 1,
+    "slug": "001-harmonics-and-timbre",
+    "title": "Гармоники и тембр",
+    "date": "2026-12-12",
+    "category": "Основы синтеза",
+    "summary": "Одна нота, восемь составляющих. Собираем звук из синусоид и исследуем, откуда берётся его характер.",
+    "reading_time": 7,
+    "url": "https://bgyt96whcd-crypto.github.io/init-patch/lessons/001-harmonics-and-timbre.html"
+  }
+]
