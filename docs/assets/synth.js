@@ -1,4 +1,4 @@
-import { HarmonicEngine, PRESETS, FUNDAMENTAL, coefficients, waveAt } from './audio-engine.js';
+import { HarmonicEngine, PRESETS, FUNDAMENTAL, coefficients, waveAt } from './audio-engine.js?v=658da438971b';
 
 const engine = new HarmonicEngine();
 const amplitudes = [...PRESETS.sine];

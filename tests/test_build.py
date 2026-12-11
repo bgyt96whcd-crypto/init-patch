@@ -40,6 +40,14 @@ class PublishingTests(unittest.TestCase):
         self.add('draft: true\n');builder.build(self.root)
         self.assertFalse((self.root/'docs/lessons/002-test.html').exists())
         self.assertEqual(len(json.loads((self.root/'docs/articles.json').read_text())),1)
+    def test_asset_changes_invalidate_browser_cache(self):
+        builder.build(self.root)
+        before=(self.root/'docs/index.html').read_text()
+        p=self.root/'static/assets/audio-engine.js';p.write_text(p.read_text()+'\n// cache test\n')
+        builder.build(self.root)
+        after=(self.root/'docs/index.html').read_text()
+        self.assertNotEqual(before,after)
+        self.assertIn('audio-engine.js?v=',(self.root/'docs/assets/synth.js').read_text())
     def test_missing_asset_fails_before_replacing_site(self):
         builder.build(self.root);before=(self.root/'docs/index.html').read_text()
         self.add(body='![Описание](media/missing.png)')

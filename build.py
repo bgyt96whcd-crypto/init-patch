@@ -3,6 +3,7 @@
 import argparse
 import datetime as dt
 import html
+import hashlib
 from html.parser import HTMLParser
 import json
 import math
@@ -144,6 +145,7 @@ class LinkChecker(HTMLParser):
 def build(base=BASE, destination=None):
     site=json.loads((base/'site.json').read_text())
     site_url=site['url'].rstrip('/')
+    asset_version=hashlib.sha256(b''.join(p.read_bytes() for p in sorted((base/'static/assets').rglob('*')) if p.is_file())).hexdigest()[:12]
     articles=[a for p in sorted((base/'content/articles').glob('*.md')) if (a:=load_article(p))]
     articles.sort(key=lambda a:a['number'])
     for key in ('number','slug'):
@@ -158,10 +160,12 @@ def build(base=BASE, destination=None):
     def page_html(title,description,content,path='',og_type='website',og_image=None,extra='',scripts=()):
         root='../' if path.startswith('lessons/') else ''
         js=['assets/site.js',*scripts]
-        return page.substitute(title=E(title),description=E(description),content=content,root=root,canonical=E(f'{site_url}/{path}'),og_type=og_type,og_image=E(absolute(og_image or site['default_image'])),og_image_alt=E(title if og_image else 'INIT PATCH — Sound Design / Synthesis / Research'),extra_meta=extra,scripts='\n'.join(f'<script type="module" src="{root}{E(src)}"></script>' for src in dict.fromkeys(js)))
+        return page.substitute(title=E(title),description=E(description),content=content,root=root,style_version=asset_version,canonical=E(f'{site_url}/{path}'),og_type=og_type,og_image=E(absolute(og_image or site['default_image'])),og_image_alt=E(title if og_image else 'INIT PATCH — Sound Design / Synthesis / Research'),extra_meta=extra,scripts='\n'.join(f'<script type="module" src="{root}{E(src)}?v={asset_version}"></script>' for src in dict.fromkeys(js)))
     with tempfile.TemporaryDirectory(prefix='.build-',dir=base) as temp:
         output=Path(temp)
         shutil.copytree(base/'static',output,dirs_exist_ok=True)
+        for module in (output/'assets').glob('*.js'):
+            module.write_text(re.sub(r'''(from\s+['"])(\./[^'"?]+\.js)(['"])''',lambda m:m[1]+m[2]+'?v='+asset_version+m[3],module.read_text()))
         for folder in ('lessons','share'): (output/folder).mkdir(exist_ok=True)
         cards=[]; index=[]
         for i,a in enumerate(articles):
