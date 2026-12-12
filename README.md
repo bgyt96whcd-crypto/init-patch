@@ -1,73 +1,19 @@
 # INIT PATCH
 
-Личная публичная энциклопедия синтеза и саунд-дизайна. Конспект обучения, техническая база знаний и исследовательский блог.
+A bilingual personal encyclopedia of synthesis and sound design. Independent learning notes, original diagrams and Web Audio experiments. Free static hosting on GitHub Pages; no paid services, analytics, remote fonts or runtime framework.
 
-[Сайт](https://bgyt96whcd-crypto.github.io/init-patch/) · [Первая статья](https://bgyt96whcd-crypto.github.io/init-patch/lessons/001-harmonics-and-timbre.html)
+- Site: https://bgyt96whcd-crypto.github.io/init-patch/
+- Lesson001: `ru/lessons/001-what-is-sound.html` and the equivalent `en/` URL.
+- Lesson002: `ru/lessons/002-harmonics-and-timbre.html` and the equivalent `en/` URL.
+- Original `lessons/001-harmonics-and-timbre.html` remains an explicit redirect to RU002.
 
-## Новая статья за три шага
+## Publish an article
 
-1. Скопируйте `ARTICLE_TEMPLATE.md` в `content/articles/NNN-slug.md` и заполните метаданные и текст. Поставьте настоящую дату и `draft: false`.
-2. При необходимости добавьте изображения, аудио или видео в `static/media/`. В Markdown укажите `media/имя-файла` — HTML, CSS и JavaScript редактировать не нужно.
-3. Сохраните изменения в ветке `main` на GitHub. Процесс **Publish INIT PATCH** автоматически соберёт и опубликует сайт.
-
-Можно редактировать Markdown прямо на GitHub: **Add file → Create new file**, указать путь в `content/articles/` и вставить заполненный шаблон. Каталог, дата, время чтения, предыдущая/следующая статья, постоянные ссылки и Open Graph обновляются автоматически.
-
-До завершения успешного Actions-run новая версия не считается опубликованной. При ошибке сборки остаётся последняя успешно опубликованная версия. Настройка Pages: **Settings → Pages → Source: GitHub Actions**. Исходники публичны, поэтому черновики `draft: true` не видны на сайте, но доступны в репозитории. Для непубличного черновика не загружайте файл в репозиторий.
-
-## Markdown и вложения
-
-Поддерживаются заголовки, списки, цитаты, ссылки, таблицы, блоки кода и сноски. Иллюстрация:
-
-```markdown
-![Описание схемы](media/002-diagram.svg)
-```
-
-Аудио:
-
-```markdown
-::: audio
-src: media/002-example.wav
-title: Название примера
-caption: Что слушать и какие параметры использованы.
-:::
-```
-
-Видео:
-
-```markdown
-::: video
-src: media/002-example.mp4
-title: Название видео
-poster: media/002-poster.jpg
-captions: media/002-captions.vtt
-caption: Краткая подпись.
-:::
-```
-
-`poster`, `captions`, `caption` необязательны. Для широкой совместимости используйте MP4 с H.264/AAC, WAV или MP3; браузеры могут по-разному поддерживать кодеки. Существующий интерактив:
-
-```markdown
-::: interactive harmonics
-:::
-```
-
-Для новых статей уже доступные компоненты повторно используются без изменения архитектуры. Новый тип интерактива добавляется отдельно в реестр `components/registry.json`. Не вставляйте JavaScript или iframe в Markdown.
-
-## Telegram
-
-Для каждой опубликованной статьи создаются:
-
-- `share/slug.txt` — готовый пост: заголовок, анонс, постоянная ссылка;
-- `share/slug.json` — заголовок, URL, текст, адрес обложки (если есть), Open Graph image;
-- метаданные Open Graph и Twitter Card в HTML, доступные без JavaScript.
-
-Внизу статьи есть раскрываемый блок «Материалы для Telegram» с копированием и скачиванием текста. Кнопка копирует текст, ничего не отправляет. При отсутствии `telegram` используется краткая суть статьи. При отсутствии `cover` для предпросмотра используется существующее бренд-изображение; это не выдаётся за обложку статьи. Формирование карточки и её кэширование зависят от Telegram.
-
-Адрес канала пока неизвестен: `telegram_url` в `site.json` равен `null`. Подставьте только реальный адрес, когда он будет известен.
-
-## Локальная подготовка
-
-Требуется Python 3.11+ и две бесплатные библиотеки с зафиксированными версиями. Для тестов аудиодвижка — Node.js 20+.
+1. Give an AI agent the note/sources and ask it to follow `AGENTS.md`, or copy `ARTICLE_TEMPLATE.md` into matching `content/articles/ru/NNN-slug.md` and `content/articles/en/NNN-slug.md` files.
+2. Fill the metadata and twelve educational sections, independently verify sources, add media to `static/media/`. Use `draft: true` while working. No HTML/CSS/JS changes are needed for an ordinary article.
+3. Complete both language versions, set `draft: false`, build and run the checks below. A missing published translation fails the build.
+4. Commit/push to main. The existing GitHub Actions workflow rebuilds, tests and publishes Pages automatically. Check that the workflow succeeds and verify the resulting public links.
+5. Use generated `/{lang}/share/{slug}.txt` or `.json` for Telegram. They contain title, announcement, permanent URL and optional cover. OG metadata uses the article cover or the existing INIT PATCH logo. Actual Telegram previews depend on its cache/client. No post is sent automatically; the channel URL remains unknown.
 
 ```sh
 python3 -m venv .venv
@@ -78,32 +24,16 @@ node --test tests/*.test.js
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Открыть `http://127.0.0.1:8000/docs/`. Не используйте `file://`: браузер может запретить JavaScript-модули.
+Open `http://127.0.0.1:8000/docs/`. `tests/framework-browser.html` runs real OfflineAudioContext renders, compares audio and model, checks controls and narrow layouts. `tests/audio-browser.html` retains the original engine regression checks. Tests are not deployed under the public site.
 
-`docs/` — результат сборки, не источник контента. Не редактируйте его вручную. GitHub Actions всегда собирает новую версию из Markdown. В репозитории сохранён начальный сгенерированный снимок; после новых публикаций он может отставать от сайта.
+## Structure
 
-## Структура
+`content/articles/{ru,en}` → `build.py` + `templates` → `docs`. The generated directory is not committed; GitHub Actions creates it for deployment. Metadata creates catalog, full-text article search, reading time, previous/next links, canonical/hreflang, Open Graph, sitemap and publication kits. `content/glossary.json` supplies linked bilingual definitions. The root catalog defaults to RU; saved language/theme preferences use local storage with graceful fallback.
 
-```text
-content/articles/         статьи в Markdown
-static/assets/            общие стили, интерфейс, аудиодвижок
-static/media/             логотип, иллюстрации и медиа
-templates/                общий каркас, каталог, статья
-components/               реестр и шаблоны интерактивов
-build.py                  генерация и проверка ссылок
-site.json                 публичный адрес и настройки
-ARTICLE_TEMPLATE.md       шаблон статьи
-AGENTS.md                 инструкция будущим AI-агентам
-tests/                    проверки генератора, аудио и адаптивности
-.github/workflows/        автоматическая публикация
-```
+Interactive directives are registered in `components/registry.json`. `components.js` supplies reusable hardware controls, monitors, keyboard and exercises. `labs.js` assembles instruments, `lab-engine.js` handles Web Audio, `audio-math.js` shares formulas with tests. `style.css` separates a restrained light/dark reading interface from the silver instrument panels. Assets and imports are versioned together on every change.
 
-Ссылка первой статьи сохранена. Старый HTML-источник перенесён в Markdown; теория и лаборатория не удалены. Новые аудиопримеры и схема созданы для проекта и воспроизводимо генерируются командой `python3 scripts/generate_examples.py`.
+## Current scope and limits
 
-## Звук и приватность
+Two complete lessons in two languages, Tone Generator, eight-partial Harmonic Lab, low-pass comparison, glossary, quizzes and retained WAV examples. No placeholder lessons003/004 are published. Piano keys choose a sustained monophonic tone; this is not a full performance synth. Eight harmonics and a fixed-Q digital low-pass are educational models. LIVE displays the digital output, not acoustic measurements; no microphone is requested. Autoplay is disabled; one source plays at a time, with smooth changes and stop on hidden page/Escape. Digital limits do not calibrate headphone loudness.
 
-Восемь синусоид 110–880 Гц с общим нулевым стартом. Коэффициенты нормализованы по сумме амплитуд; цифровой пик ограничен 0.12 (−18.4 dBFS). Вход и выход сглажены; быстрый повторный Play не накладывает два набора голосов. Громкость наушников всё равно зависит от устройства — начинать следует с низкого уровня.
-
-Аудиопримеры и синтезатор взаимно останавливаются, при скрытии страницы воспроизведение прекращается. Нет автозапуска, микрофона, аналитики, cookies, платных API или удалённых шрифтов.
-
-Оригинальный источник: [Synth Basics — Harmonics & Timbre](https://synthbasics.com/learn/harmonics-and-timbre). Статья сформулирована самостоятельно. [Python-Markdown](https://python-markdown.github.io/) используется только при сборке, [GitHub Pages workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) — для автоматической публикации.
+The implementation supports pointer/touch controls, but synthetic event tests and narrow desktop frames cannot certify physical iOS/Android or Telegram's embedded browser. See `CHECKS.md` for the checks actually completed for this release. Design rules and educational standards are in their named documents.

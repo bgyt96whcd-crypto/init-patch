@@ -1,37 +1,3 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101112">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="$description">
-  <title>$title</title>
-  <link rel="canonical" href="$canonical">
-  <meta property="og:site_name" content="INIT PATCH">
-  <meta property="og:locale" content="ru_RU">
-  <meta property="og:type" content="$og_type">
-  <meta property="og:title" content="$title">
-  <meta property="og:description" content="$description">
-  <meta property="og:url" content="$canonical">
-  <meta property="og:image" content="$og_image">
-  <meta property="og:image:alt" content="$og_image_alt">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="$title">
-  <meta name="twitter:description" content="$description">
-  <meta name="twitter:image" content="$og_image">
-  $extra_meta
-  <link rel="icon" href="${root}assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="${root}assets/style.css?v=$style_version">
-  $scripts
-</head>
-<body>
-  <a class="skip-link" href="#main">К содержанию</a>
-  <header class="site-header shell">
-    <a class="brand" href="${root}index.html" aria-label="INIT PATCH — главная"><img src="${root}media/init-patch.png" alt="INIT PATCH" width="224" height="48"></a>
-    <nav aria-label="Главная навигация"><a href="${root}index.html">Статьи</a><a href="${root}about.html">О проекте</a></nav>
-  </header>
-  <main id="main">$content</main>
-  <footer class="site-footer shell"><span>INIT PATCH</span><p>Личная энциклопедия звука</p><a href="${root}index.html">Все статьи</a></footer>
-</body>
-</html>
+<html lang="$lang"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>$title</title><meta name="description" content="$description"><link rel="canonical" href="$canonical">$alternates<meta property="og:type" content="$og_type"><meta property="og:site_name" content="INIT PATCH"><meta property="og:title" content="$title"><meta property="og:description" content="$description"><meta property="og:url" content="$canonical"><meta property="og:image" content="$og_image"><meta property="og:image:alt" content="INIT PATCH — Sound Design / Synthesis / Research"><meta property="og:locale" content="$locale"><meta name="twitter:card" content="summary_large_image">$extra<link rel="icon" href="${root}assets/icon.svg"><script>try{document.documentElement.dataset.theme=localStorage.getItem('init-theme')||'light'}catch(e){}</script><link rel="stylesheet" href="${root}assets/style.css?v=$version"></head>
+<body><a class="skip-link" href="#main">$skip</a><header class="topbar"><a class="brand" href="$home" aria-label="INIT PATCH"><img src="${root}media/init-patch.png" alt="INIT PATCH" width="168" height="38"></a><nav aria-label="Navigation"><a href="$home">$catalog</a><a href="$glossary">$terms</a><a href="$about" class="about-link">$about_label</a></nav><div class="preferences"><a class="lang-switch" data-language="$other" href="$alternate" hreflang="$other">$other</a><button type="button" class="theme-switch" aria-label="$theme" title="$theme">◐</button></div></header><main id="main">$content</main><footer class="site-footer"><span>INIT PATCH</span><span>$footer</span></footer>$scripts</body></html>

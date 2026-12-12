@@ -1,1 +1,7 @@
-{"harmonics": {"template": "harmonics.html", "script": "assets/synth.js"}}
+{
+  "tone": {"script":"assets/labs.js"},
+  "harmonics": {"script":"assets/labs.js"},
+  "lowpass": {"script":"assets/labs.js"},
+  "sound-check": {"script":"assets/labs.js"},
+  "harmonics-check": {"script":"assets/labs.js"}
+}

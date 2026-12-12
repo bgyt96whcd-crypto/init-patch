@@ -1,19 +1,19 @@
-# Проверки INIT PATCH после редизайна
+# Release verification — 2026-12-12
 
-12 декабря 2026 года.
+## Completed before deployment
 
-- 9 тестов генератора: сохранение URL первой статьи и медиа, добавление Markdown без правок каталога, навигация, Telegram-набор, исключение черновиков, ошибка отсутствующего файла без повреждения предыдущей сборки, уникальность slug, поддержка таблиц/видео/обложек, проверка компонентов и их экранирование в блоках кода, обновление адресов ресурсов при изменении кода для обхода старого кэша.
-- 7 тестов звукового движка: пресеты, цифровой потолок для 256 комбинаций, тишина, частоты и общий старт, быстрый Stop/Play, отмена запуска при уходе, отсутствие Web Audio.
-- В браузере проверены новый каталог, поиск и отсутствие результатов, переход к статье, загрузка логотипа и схемы, три аудиофайла длительностью 3 секунды, запуск аудиопримера и интерактивный Play/Stop.
-- Горизонтального переполнения статьи нет на 320, 375 и 768 px. Все девять ползунков имеют область высотой 44 px.
-- Аудиодвижок сохраняет существующие ограничения уровня и фазовый старт. Проверка реальным OfflineAudioContext доступна в tests/audio-browser.html.
+- Four localized articles built: two lessons × RU/EN. No dummy003/004 published.
+- 10 Python publishing tests: paired translations, drafts, permanent legacy redirect, generated navigation/catalog/Telegram kits, links/media, cache versions, unknown glossary/components, fenced directives, video/tables, preserving prior build after failure.
+- 19 Node tests: retained original engine regression plus signed Triangle, normalization/peak bound, notes/octaves, fixed-Q filter, phase-aligned starts, smoothing targets, rapid restart exclusion, cancelled pending start and unavailable-audio behavior.
+- Real browser OfflineAudioContext: four presets render audible nonzero digital signals below0.08 peak; sample waveform matches signed mathematical model; filter preview magnitude/phase matches BiquadFilterNode.getFrequencyResponse. These are digital signal tests, not acoustic measurements or subjective listening claims.
+- Browser control harness: keyboard increment/end, double-click reset, synthetic mouse/touch vertical drag and touch double-tap reset passed. Synthetic events are not a physical phone test.
+- 18 responsive cases: RU/EN catalog and both lessons at320,375,768px. No document-level horizontal overflow. Tables/piano keys intentionally scroll within their containers.
+- Browser UI: Tone Play/Stop, octave440Hz, Level keyboard change, note-mode switch; Triangle with H3/H7 phase labels; harmonic Solo; low-pass Play, cutoff minimum, bypass; mutual exclusion left one active LED/source; Escape stop. No errors/warnings captured during those flows.
+- Original PNG and three WAV examples retained; original article source archived; old article URL now redirects to revised RU002.
+- Original Synth Basics lessons and primary reference material verified by content research. Hardware examples are manual-based, not claimed physical instrument tests.
 
-Пределы: компоновка на узких экранах — браузерная проверка, не физические iPhone/Android. Поддержка видеоблока проверяется генератором; собственного учебного видео в статье нет. Появление и обновление карточки ссылки в Telegram зависит от клиента и его кэша. Реальные проверки публичного адреса выполняются после публикации, а не заменяются локальными тестами.
+## Limits
 
-## Публичный доступ
+Physical iPhone/Android touchscreen and audio-route tests are not available in this environment. A synthetic pointer test and narrow browser frame cannot certify those devices. Telegram's actual cached link card and embedded mobile browser have not been tested; no Telegram post was sent. Metadata/public assets can be checked independently, but the client decides whether and when to display a preview.
 
-- GitHub Actions Publish INIT PATCH успешно собрал и опубликовал сайт.
-- Главная, прямая статья, логотип, SVG-схема, три WAV, стили, модули и Telegram JSON отвечают HTTP 200 без cookies и авторизации; проверенные тела ответов совпали со сборкой.
-- Запрос с User-Agent TelegramBot получил HTTP 200 и Open Graph. Это проверка серверной доступности, а не подтверждение отображения карточки в настоящем клиенте Telegram.
-- Статья открыта прямой ссылкой в новом приватном окне Safari. Аудиопример воспроизводится, интерактивный Play/Stop работает.
-- Реальный встроенный браузер Telegram и физические мобильные устройства не проверены. В доступном настольном Telegram нет готового опубликованного сообщения со ссылкой; тестовый пост не отправлялся.
+The labs use an eight-partial approximation, one monophonic sine tone and a fixed-Q digital low-pass. They do not emulate a full analog instrument or calibrated sound pressure. Browser audio starts by explicit user gesture; device playback level remains user-controlled.

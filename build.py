@@ -72,7 +72,8 @@ def asset_url(src, root='../', base=BASE):
         raise ValueError(f'Missing asset: {src}')
     return root + src
 
-def render_body(body, base=BASE):
+def render_body(body, base=BASE, lang="ru", root="../../"):
+    glossary=json.loads((base/"content/glossary.json").read_text())
     registry = json.loads((base / 'components/registry.json').read_text())
     scripts, blocks, processed = [], [], []
     lines = body.splitlines()
@@ -99,19 +100,19 @@ def render_body(body, base=BASE):
                 if name in used_components: raise ValueError('Only one instance of each interactive per article')
                 used_components.add(name)
                 component = registry[name]
-                block = (base / 'components' / component['template']).read_text()
+                block = f'<div class="interactive-mount" data-component="{name}"><p>{"Для лаборатории нужен JavaScript." if lang=="ru" else "Enable JavaScript to use this lab."}</p></div>'
                 scripts.append(component['script'])
             elif header[0] in ('audio','video') and len(header) == 1:
                 opts = yaml.safe_load('\n'.join(options)) or {}
                 if not opts.get('src') or not opts.get('title'):
                     raise ValueError('Media block needs src and title')
-                src, title = asset_url(opts['src'], base=base), E(opts['title'])
+                src, title = asset_url(opts['src'], root=root, base=base), E(opts['title'])
                 caption = E(opts.get('caption',''))
-                poster = f' poster="{E(asset_url(opts["poster"], base=base))}"' if opts.get('poster') else ''
+                poster = f' poster="{E(asset_url(opts["poster"], root=root, base=base))}"' if opts.get('poster') else ''
                 kind = header[0]
                 tracks = ''
                 if kind == 'video' and opts.get('captions'):
-                    tracks = f'<track kind="captions" src="{E(asset_url(opts["captions"], base=base))}" srclang="ru" label="Русский" default>'
+                    tracks = f'<track kind="captions" src="{E(asset_url(opts["captions"], root=root, base=base))}" srclang="ru" label="Русский" default>'
                 block = f'<figure class="media-example"><figcaption>{title}</figcaption><{kind} controls preload="metadata" playsinline aria-label="{title}"{poster} src="{E(src)}">{tracks}<a href="{E(src)}">Открыть файл</a></{kind}><p>{caption}</p><a class="media-download" href="{E(src)}" download>Открыть или скачать файл</a></figure>'
             else: raise ValueError(f'Unknown directive: {line}')
             placeholder = f'<div>INITPATCH_BLOCK_{len(blocks)}</div>'
@@ -122,9 +123,17 @@ def render_body(body, base=BASE):
     result = markdown.markdown('\n'.join(processed), extensions=['tables','fenced_code','footnotes','sane_lists','toc'], output_format='html')
     for i, block in enumerate(blocks): result = result.replace(f'<div>INITPATCH_BLOCK_{i}</div>', block)
     def media_rewrite(match):
-        return f'{match.group(1)}="{E(asset_url(html.unescape(match.group(2)), base=base))}"'
+        return f'{match.group(1)}="{E(asset_url(html.unescape(match.group(2)), root=root, base=base))}"'
     result = re.sub(r'(src|href)="(media/[^\"]+)"', media_rewrite, result)
     result = re.sub(r'<table>(.*?)</table>', r'<div class="table-scroll" tabindex="0" role="region" aria-label="Таблица"><table>\1</table></div>', result, flags=re.S)
+    def term_link(m):
+        key=m[1]
+        if key not in glossary: raise ValueError(f'Unknown glossary term: {key}')
+        term=glossary[key]
+        return f'<a class="glossary-link" href="{root}{lang}/glossary.html#{key}" data-definition="{E(term[lang])}">{m[2]}</a>'
+    result=re.sub(r'<a href="glossary:([^"<>]+)">(.*?)</a>',term_link,result)
+    if lang=='en':
+        result=result.replace('Открыть или скачать файл','Open or download file').replace('Открыть файл','Open file').replace('aria-label="Таблица"','aria-label="Table"').replace('srclang="ru" label="Русский"','srclang="en" label="English"')
     return result, list(dict.fromkeys(scripts))
 
 class LinkChecker(HTMLParser):
@@ -143,68 +152,80 @@ class LinkChecker(HTMLParser):
                 raise ValueError(f'{self.path}: broken local {key}: {url}')
 
 def build(base=BASE, destination=None):
-    site=json.loads((base/'site.json').read_text())
-    site_url=site['url'].rstrip('/')
-    asset_version=hashlib.sha256(b''.join(p.read_bytes() for p in sorted((base/'static/assets').rglob('*')) if p.is_file())).hexdigest()[:12]
-    articles=[a for p in sorted((base/'content/articles').glob('*.md')) if (a:=load_article(p))]
-    articles.sort(key=lambda a:a['number'])
-    for key in ('number','slug'):
-        if len({a[key] for a in articles}) != len(articles): raise ValueError(f'Duplicate article {key}')
+    site=json.loads((base/'site.json').read_text()); site_url=site['url'].rstrip('/')
+    glossary=json.loads((base/'content/glossary.json').read_text())
+    version=hashlib.sha256(b''.join(p.read_bytes() for p in sorted((base/'static/assets').rglob('*')) if p.is_file())).hexdigest()[:12]
+    articles=[a for lang in ('ru','en') for p in sorted((base/f'content/articles/{lang}').glob('*.md')) if (a:=load_article(p))]
+    articles.sort(key=lambda a:(a.get('lang',''),a['number']))
     if not articles: raise ValueError('No published articles')
-    # Keep the existing public link during migration and subsequent builds.
-    if not any(a['slug']=='001-harmonics-and-timbre' for a in articles):
-        raise ValueError('Existing article 001 must remain published at its permanent URL')
-    page=Template((base/'templates/page.html').read_text())
+    for a in articles:
+        if a.get('lang') not in ('ru','en'): raise ValueError('Article needs lang: ru or en')
+    for lang in ('ru','en'):
+        group=[a for a in articles if a['lang']==lang]
+        for key in ('number','slug'):
+            if len({a[key] for a in group})!=len(group): raise ValueError(f'Duplicate {lang} {key}')
+    ru={(a['number'],a['slug']) for a in articles if a['lang']=='ru'}
+    en={(a['number'],a['slug']) for a in articles if a['lang']=='en'}
+    if ru!=en: raise ValueError('Published RU and EN articles must be paired')
+    if (1,'001-what-is-sound') not in ru or (2,'002-harmonics-and-timbre') not in ru:
+        raise ValueError('Existing lessons and migrated permalink must remain available')
+    template=Template((base/'templates/page.html').read_text())
     article_template=Template((base/'templates/article.html').read_text())
     def absolute(src): return src if src.startswith('https://') else f'{site_url}/{src}'
-    def page_html(title,description,content,path='',og_type='website',og_image=None,extra='',scripts=()):
-        root='../' if path.startswith('lessons/') else ''
-        js=['assets/site.js',*scripts]
-        return page.substitute(title=E(title),description=E(description),content=content,root=root,style_version=asset_version,canonical=E(f'{site_url}/{path}'),og_type=og_type,og_image=E(absolute(og_image or site['default_image'])),og_image_alt=E(title if og_image else 'INIT PATCH — Sound Design / Synthesis / Research'),extra_meta=extra,scripts='\n'.join(f'<script type="module" src="{root}{E(src)}?v={asset_version}"></script>' for src in dict.fromkeys(js)))
+    def page_html(title,description,content,path,lang,og_type='website',cover=None,scripts=(),extra=''):
+        root='../'*path.count('/'); other='en' if lang=='ru' else 'ru'; alternate=path.replace(lang+'/',other+'/',1)
+        t=lambda r,e:r if lang=='ru' else e
+        return template.substitute(lang=lang,title=E(title),description=E(description),content=content,root=root,version=version,canonical=E(absolute(path)),og_type=og_type,og_image=E(absolute(cover or site['default_image'])),extra=extra,home=root+lang+'/',glossary=root+lang+'/glossary.html',about=root+lang+'/about.html',alternate=root+alternate,other=other.upper(),catalog=t('Статьи','Articles'),terms=t('Словарь','Glossary'),about_label=t('О проекте','About'),theme=t('Сменить тему','Change theme'),skip=t('К содержанию','Skip to content'),footer=t('Личный конспект о звуке и синтезе.','Personal notes on sound and synthesis.'),locale='ru_RU' if lang=='ru' else 'en_US',alternates=''.join(f'<link rel="alternate" hreflang="{l}" href="{absolute(path.replace(lang+"/",l+"/",1))}">' for l in ('ru','en')),scripts='\n'.join(f'<script type="module" src="{root}{E(src)}?v={version}"></script>' for src in dict.fromkeys(['assets/site.js',*scripts])))
     with tempfile.TemporaryDirectory(prefix='.build-',dir=base) as temp:
-        output=Path(temp)
-        shutil.copytree(base/'static',output,dirs_exist_ok=True)
+        output=Path(temp); shutil.copytree(base/'static',output,dirs_exist_ok=True)
         for module in (output/'assets').glob('*.js'):
-            module.write_text(re.sub(r'''(from\s+['"])(\./[^'"?]+\.js)(['"])''',lambda m:m[1]+m[2]+'?v='+asset_version+m[3],module.read_text()))
-        for folder in ('lessons','share'): (output/folder).mkdir(exist_ok=True)
-        cards=[]; index=[]
-        for i,a in enumerate(articles):
-            number=f'{a["number"]:03d}'; slug=a['slug']; path=f'lessons/{slug}.html'; url=f'{site_url}/{path}'
-            d=dt.date.fromisoformat(a['date']); date=f'{d.day} {MONTHS[d.month-1]} {d.year}'
-            body,scripts=render_body(a['body'],base)
-            cover=a.get('cover'); cover_html=cover_link=''
-            if cover:
-                cover_src=asset_url(cover,base=base)
-                if not a.get('cover_alt'): raise ValueError('cover_alt is required with cover')
-                cover_html=f'<figure class="article-cover"><img src="{E(cover_src)}" alt="{E(a["cover_alt"])}"></figure>'
-                cover_link=f'<a href="{E(cover_src)}" download>Скачать обложку</a>'
-            sources='<ul>'+''.join(f'<li><a href="{E(s["url"])}" rel="noopener noreferrer">{E(s["title"])}</a><p>{E(s.get("note",""))}</p></li>' for s in a['sources'])+'</ul>'
-            links=[]
-            if i>0:
-                prev=articles[i-1]; links.append(f'<a href="{prev["slug"]}.html"><span>Предыдущая запись</span>{prev["number"]:03d} / {E(prev["title"])}</a>')
-            links.append('<a href="../index.html"><span>Каталог</span>Все статьи</a>')
-            if i+1<len(articles):
-                nxt=articles[i+1]; links.append(f'<a href="{nxt["slug"]}.html"><span>Следующая запись</span>{nxt["number"]:03d} / {E(nxt["title"])}</a>')
-            post=f'{number} / {a["title"]}\n\n{a.get("telegram") or a["summary"]}\n\n{url}'
-            kit={'title':f'{number} / {a["title"]}','url':url,'text':post,'cover_url':absolute(cover) if cover else None,'og_image':absolute(cover or site['default_image'])}
-            (output/'share'/f'{slug}.txt').write_text(post+'\n')
-            (output/'share'/f'{slug}.json').write_text(json.dumps(kit,ensure_ascii=False,indent=2)+'\n')
-            content=article_template.substitute(number=number,title=E(a['title']),category=E(a['category']),date_iso=a['date'],date=date,reading_time=a['reading_time'],summary=E(a['summary']),cover=cover_html,body=body,sources=sources,navigation=''.join(links),telegram_post=E(post),slug=slug,cover_link=cover_link)
-            extra=f'<meta property="article:published_time" content="{a["date"]}">\n<meta property="article:section" content="{E(a["category"])}">'
-            (output/path).write_text(page_html(f'{number} / {a["title"]} — INIT PATCH',a['summary'],content,path,'article',cover,extra,scripts))
-            cards.append(f'<a class="lesson-card" href="{path}"><span class="lesson-number">{number}</span><div class="lesson-info"><div class="card-meta"><span>{E(a["category"])}</span><time datetime="{a["date"]}">{date}</time></div><h2>{E(a["title"])}</h2><p>{E(a["summary"])}</p><div class="card-bottom"><span>{a["reading_time"]} мин чтения</span>{"<span>Аудио · Интерактив</span>" if scripts else ""}</div></div></a>')
-            index.append({k:a[k] for k in ('number','slug','title','date','category','summary','reading_time')}|{'url':url})
-        home=Template((base/'templates/home.html').read_text()).substitute(count=f'Опубликовано: {len(articles)}',cards=''.join(cards))
-        (output/'index.html').write_text(page_html('INIT PATCH — статьи о синтезе и саунд-дизайне',site['description'],home))
-        about='<article class="reading about-page"><p class="eyebrow">INIT PATCH</p><h1>О проекте</h1><p>Это моя личная публичная энциклопедия синтеза и саунд-дизайна: конспект обучения, техническая база знаний и исследовательский блог.</p><p>Я сохраняю здесь объяснения, схемы, эксперименты и практические выводы. Источники указаны в конце каждой статьи, чтобы можно было вернуться к оригиналу и продолжить изучение.</p><h2>Telegram</h2>'
-        if site.get('telegram_url'):
-            if not site['telegram_url'].startswith('https://t.me/'): raise ValueError('Expected an actual https://t.me/ channel URL')
-            about+=f'<p><a href="{E(site["telegram_url"])}">INIT PATCH в Telegram</a></p>'
-        else: about+='<p>Проект связан с Telegram-каналом INIT PATCH. Ссылка появится, когда будет указан его адрес.</p>'
-        about+='<p><a href="index.html">К каталогу статей</a></p></article>'
-        (output/'about.html').write_text(page_html('О проекте — INIT PATCH',site['description'],about,'about.html'))
-        (output/'articles.json').write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n')
-        (output/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{E(url)}</loc></url>' for url in [site_url+'/',site_url+'/about.html',*[a['url'] for a in index]])+'</urlset>')
+            module.write_text(re.sub(r'''(from\s+['"])(\./[^'"?]+\.js)(['"])''',lambda m:m[1]+m[2]+'?v='+version+m[3],module.read_text()))
+        urls=[]; index=[]
+        for lang in ('ru','en'):
+            t=lambda r,e:r if lang=='ru' else e
+            for folder in (lang,lang+'/lessons',lang+'/share'): (output/folder).mkdir(exist_ok=True)
+            group=[a for a in articles if a['lang']==lang]; cards=[]
+            for i,a in enumerate(group):
+                slug=a['slug']; path=f'{lang}/lessons/{slug}.html'; url=absolute(path);urls.append(url)
+                body,scripts=render_body(a['body'],base,lang)
+                cover=a.get('cover'); cover_html=''
+                if cover:
+                    if not a.get('cover_alt'): raise ValueError('cover_alt required')
+                    cover_html=f'<figure><img src="{asset_url(cover,root="../../",base=base)}" alt="{E(a["cover_alt"])}"></figure>'
+                d=dt.date.fromisoformat(a['date']);date=f'{d.day} {MONTHS[d.month-1]} {d.year}' if lang=='ru' else d.strftime('%d %B %Y')
+                sources='<ol>'+''.join(f'<li><a href="{E(s["url"])}" rel="noopener noreferrer">{E(s["title"])}</a><p>{E(s.get("note",""))}</p></li>' for s in a['sources'])+'</ol>'
+                nav=[]
+                if i: nav.append(f'<a href="{group[i-1]["slug"]}.html"><small>{t("Назад","Previous")}</small>{group[i-1]["number"]:03d} / {E(group[i-1]["title"])}</a>')
+                if i+1<len(group): nav.append(f'<a href="{group[i+1]["slug"]}.html"><small>{t("Далее","Next")}</small>{group[i+1]["number"]:03d} / {E(group[i+1]["title"])}</a>')
+                post=f'{a["number"]:03d} / {a["title"]}\n\n{a.get("telegram") or a["summary"]}\n\n{url}'
+                kit={'title':f'{a["number"]:03d} / {a["title"]}','url':url,'text':post,'cover_url':absolute(cover) if cover else None,'og_image':absolute(cover or site['default_image'])}
+                (output/lang/'share'/f'{slug}.txt').write_text(post+'\n'); (output/lang/'share'/f'{slug}.json').write_text(json.dumps(kit,ensure_ascii=False,indent=2)+'\n')
+                content=article_template.substitute(number=f'{a["number"]:03d}',title=E(a['title']),category=E(a['category']),date=date,date_iso=a['date'],reading=f'{a["reading_time"]} '+t('мин чтения','min read'),summary=E(a['summary']),cover=cover_html,body=body,sources=sources,sources_label=t('Источники и проверка','Sources and verification'),navigation=''.join(nav),share_label=t('Анонс для Telegram','Telegram publication kit'),copy=t('Скопировать анонс','Copy announcement'),telegram_post=E(post),slug=slug,download=t('Скачать текст','Download text'),back=t('Все статьи','All articles'))
+                (output/path).write_text(page_html(f'{a["number"]:03d} / {a["title"]} — INIT PATCH',a['summary'],content,path,lang,'article',cover,scripts,f'<meta property="article:published_time" content="{a["date"]}">'))
+                entry={k:a[k] for k in ('number','slug','title','lang','date','category','summary','reading_time')}; entry['url']=url;index.append(entry)
+                cards.append(f'<a class="lesson-card" href="lessons/{slug}.html" data-search="{E(a["title"]+" "+a["summary"]+" "+a["body"])}"><span class="lesson-number">{a["number"]:03d}</span><div><div class="card-meta">{E(a["category"])} <span>·</span> {a["reading_time"]} {t("мин","min")}</div><h2>{E(a["title"])}</h2><p>{E(a["summary"])}</p><small>{date} <span>↗</span></small></div></a>')
+            home=f'<section class="catalog"><div class="catalog-heading"><div><p class="eyebrow">INIT PATCH / JOURNAL</p><h1>{t("Статьи","Articles")}</h1></div><span class="count">{len(group):02d}</span></div><p class="intro">{t("Изучаю синтез. Разбираю принципы, собираю знания, экспериментирую со звуком.","Learning synthesis. Unpacking principles, collecting knowledge and experimenting with sound.")}</p><label class="search"><span>⌕</span><input type="search" id="search" aria-label="{t("Поиск по статьям","Search articles")}" placeholder="{t("Найти тему или термин","Find a topic or term")}"></label><div class="article-list">{"".join(cards)}</div><p id="search-empty" hidden>{t("Ничего не найдено. Попробуйте другой термин.","No results. Try another term.")}</p></section>'
+            path=lang+'/index.html'; urls.append(absolute(path));(output/path).write_text(page_html('INIT PATCH — '+t('Синтез и звук','Sound & synthesis'),t('Личная энциклопедия синтеза и саунд-дизайна.','A personal encyclopedia of synthesis and sound design.'),home,path,lang))
+            terms=[]
+            for key,term in glossary.items():
+                refs=[]
+                for a in group:
+                    if f'glossary:{key}' in a['body']: refs.append(f'<a href="lessons/{a["slug"]}.html">{a["number"]:03d} / {E(a["title"])}</a>')
+                terms.append(f'<section class="term" id="{key}"><h2>{E(term["title"])}</h2><p>{E(term[lang])}</p><div class="term-links">{" · ".join(refs)}</div></section>')
+            path=lang+'/glossary.html';urls.append(absolute(path));(output/path).write_text(page_html(t('Словарь','Glossary')+' — INIT PATCH',t('Термины синтеза простым языком.','Synthesis terms in plain language.'),f'<article class="reading"><p class="eyebrow">REFERENCE</p><h1>{t("Словарь","Glossary")}</h1><p class="lead">{t("Английские термины — с объяснениями и ссылками на уроки.","Technical terms, clear explanations and links to the lessons.")}</p>{"".join(terms)}</article>',path,lang))
+            about=t('<h1>О проекте</h1><p class="lead">INIT PATCH — моя личная публичная энциклопедия синтеза, саунд-дизайна и музыкальных технологий.</p><p>Я самостоятельно изучаю дисциплину, фиксирую знания и провожу эксперименты. Эти записи — конспект обучения, а не позиция преподавателя или эксперта.</p><p>Мне важно понять принцип, услышать его, увидеть и применить на инструменте. Поэтому рядом с теорией появляются схемы, звук и небольшие лаборатории. Источники помогают проверить объяснение и продолжить исследование.</p><h2>Telegram</h2><p>Проект связан с каналом INIT PATCH. Ссылка появится, когда будет указан его адрес.</p>','<h1>About</h1><p class="lead">INIT PATCH is my personal, public encyclopedia of synthesis, sound design and music technology.</p><p>I am learning independently, recording what I discover and running experiments. These are learning notes, not the claims of a teacher or an expert.</p><p>I want to understand a principle, hear it, see it and apply it on an instrument. That is why the notes include diagrams, sound and small laboratories. Sources make the explanations verifiable and offer ways to explore further.</p><h2>Telegram</h2><p>The project is connected to the INIT PATCH channel. Its link will be added when the address is available.</p>')
+            path=lang+'/about.html';urls.append(absolute(path));(output/path).write_text(page_html(t('О проекте','About')+' — INIT PATCH','INIT PATCH',f'<article class="reading">{about}</article>',path,lang))
+            (output/lang/'articles.json').write_text(json.dumps([a for a in index if a['lang']==lang],ensure_ascii=False,indent=2))
+        def redirect(path,target):
+            file=output/path;file.parent.mkdir(exist_ok=True,parents=True)
+            file.write_text(f'<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url={target}"><link rel="canonical" href="{absolute("ru/lessons/002-harmonics-and-timbre.html") if "harmonics" in path else absolute("ru/")}"><title>INIT PATCH</title><p><a href="{target}">Открыть INIT PATCH / Open INIT PATCH</a></p></html>')
+        redirect('lessons/001-harmonics-and-timbre.html','../ru/lessons/002-harmonics-and-timbre.html');redirect('about.html','ru/about.html')
+        # Server-rendered RU catalog works without JS; saved language only affects the root entry point.
+        root_html=(output/'ru/index.html').read_text().replace('href="../','href="').replace('src="../','src="').replace('href="lessons/','href="ru/lessons/')
+        root_html=root_html.replace('<body>','<body data-root-entry>')
+        (output/'index.html').write_text(root_html)
+        (output/'articles.json').write_text(json.dumps(index,ensure_ascii=False,indent=2))
+        (output/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{E(u)}</loc></url>' for u in urls)+'</urlset>')
         (output/'.nojekyll').touch()
         for file in output.rglob('*.html'): LinkChecker(file,output).feed(file.read_text())
         dest=Path(destination) if destination else base/'docs'
@@ -213,5 +234,5 @@ def build(base=BASE, destination=None):
     return articles
 
 if __name__=='__main__':
-    args=argparse.ArgumentParser(); args.add_argument('--output',type=Path); options=args.parse_args()
-    print(f'Built {len(build(destination=options.output))} published article(s)')
+    args=argparse.ArgumentParser();args.add_argument('--output',type=Path);options=args.parse_args()
+    print(f'Built {len(build(destination=options.output))} localized articles')

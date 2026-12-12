@@ -1,15 +1,1 @@
-<article class="article">
-  <header class="article-header reading">
-    <a class="back-link" href="../index.html">Все статьи</a>
-    <div class="article-meta"><span>$category</span><time datetime="$date_iso">$date</time><span>$reading_time мин чтения</span></div>
-    <h1><span class="article-number">$number /</span> $title</h1>
-    <p class="summary">$summary</p>
-    $cover
-  </header>
-  <div class="article-body reading">$body</div>
-  <footer class="article-bottom reading">
-    <section class="sources" aria-labelledby="sources-title"><h2 id="sources-title">Источники</h2>$sources</section>
-    <nav class="article-navigation" aria-label="Навигация между уроками">$navigation</nav>
-    <details class="publication-kit"><summary>Материалы для Telegram</summary><p>Готовый анонс и постоянная ссылка на эту запись. Публикация в канал выполняется отдельно.</p><pre id="telegram-post">$telegram_post</pre><div class="share-actions"><button class="copy-post" type="button" data-copy="telegram-post">Копировать анонс</button><a href="../share/$slug.txt" download>Скачать текст</a>$cover_link</div><span class="copy-status" role="status"></span></details>
-  </footer>
-</article>
+<article class="reading article"><a class="back-link" href="../">← $back</a><header class="article-header"><p class="eyebrow">LESSON $number <span> / </span> $category</p><h1>$title</h1><div class="article-meta"><time datetime="$date_iso">$date</time><span>·</span><span>$reading</span></div><p class="lead">$summary</p></header>$cover<div class="prose">$body</div><section class="sources"><h2>$sources_label</h2>$sources</section><nav class="lesson-navigation" aria-label="Lessons">$navigation</nav><details class="publication-kit"><summary>$share_label</summary><pre class="telegram-post">$telegram_post</pre><button class="copy-post" type="button">$copy</button> <a href="../share/$slug.txt" download>$download</a><p class="copy-status" role="status"></p></details></article>

@@ -1,75 +1,104 @@
 ---
-number: 2
-slug: 002-replace-with-permanent-slug
-title: Название статьи
+number: 3
+slug: 003-your-permanent-slug
+lang: ru
+title: Your Topic
 date: 'YYYY-MM-DD'
 category: Основы синтеза
-summary: Краткая суть материала в одном-двух предложениях.
+summary: Одно-два предложения о вопросе и результате исследования.
 draft: true
 cover: null
-cover_alt: ''
-telegram: Короткий самостоятельный анонс для Telegram. Номер, заголовок и ссылка добавятся автоматически.
+# cover: media/003-cover.jpg
+# cover_alt: Meaningful localized image description.
+telegram: Короткий анонс без заголовка и ссылки — сборка добавит их автоматически.
 sources:
-  - title: Название оригинального источника
-    url: https://example.com/replace-with-real-source
-    note: Что взято из источника и когда проверен оригинал.
+  - title: Original source title
+    url: https://example.com/replace-with-verified-source
+    note: Что подтверждает источник, какие разделы проверены и когда.
 ---
 
-Короткое введение: какой вопрос исследуется и почему он полезен. Это шаблон, а не готовая публикация. Замените все подсказки, номер, slug, дату и источник. Для публикации установите `draft: false`.
+<!-- Copy into content/articles/ru/NNN-slug.md AND en/NNN-slug.md.
+Set matching number/slug, lang ru/en and complete natural localized content.
+This is a draft template, not an article to publish unchanged.
+Use ## headings: h1, metadata, bibliography and navigation are generated. -->
 
-## Основная идея
+## 1. Введение
 
-Объяснение простым языком. При первом упоминании расшифруйте термин. Отделяйте факты от собственного наблюдения. Заголовок первого уровня создаёт общий шаблон — внутри статьи используйте `##` и `###`.
+Какой вопрос исследуем? Сформулируйте самостоятельно.
 
-## Как это устроено
+## 2. Зачем это нужно
 
-Теория, пример и схема, если она помогает понять материал.
+Какая практическая задача становится понятнее?
 
-Изображения хранятся в `static/media/`, в Markdown используются пути `media/имя-файла`:
+## 3. Необходимые знания
+
+Объясните все предпосылки. Пример ссылки: [Frequency](glossary:frequency).
+
+## 4. Теория
+
+Причины, следствия, числовые примеры. Английский термин, перевод и объяснение при первом использовании.
+
+## 5. Визуализация
+
+Собственная схема с объяснением осей, единиц, масштаба и ограничений.
 
 ```markdown
-![Содержательное описание схемы](media/002-signal-flow.svg)
+![Localized meaningful alt](media/003-diagram.svg)
 
-*Подпись и источник изображения, если это чужая иллюстрация.*
+| Parameter | Meaning |
+| --- | --- |
+| Frequency | Repetitions per second |
 ```
 
-Обычные Markdown-таблицы поддерживаются автоматически.
+## 6. Аудиодемонстрация
 
-## Послушать и сравнить
+Что сравниваем и что сохраняем неизменным?
 
-Используйте только нужные блоки; удалите раздел, если аудио не помогает объяснению.
-
-````markdown
+```markdown
 ::: audio
-src: media/002-example.wav
-title: Что слышно в этом примере
-caption: Параметры, длительность и условия сравнения.
+src: media/003-example.wav
+title: Localized accessible title
+caption: What to listen for and how the example was produced.
 :::
 
 ::: video
-src: media/002-example.mp4
-title: Что показано в видео
-poster: media/002-poster.jpg
-captions: media/002-captions.vtt
-caption: Подпись и источник.
+src: media/003-example.mp4
+title: Localized video title
+poster: media/003-poster.jpg
+captions: media/003-captions.vtt
+caption: Purpose and limitations.
 :::
+```
 
-::: interactive harmonics
+Use local `media/...` or actual HTTPS media URLs. Link to YouTube as an ordinary source unless an independently verified embed component is needed. Never fabricate its content.
+
+## 7. Interactive Lab
+
+Purpose, steps, expected observations and model limits. Reuse an existing directive when appropriate:
+
+```markdown
+::: interactive tone
 :::
-````
+```
 
-`poster`, `captions`, `caption` необязательны. Для изображений, аудио и видео допустимы также прямые HTTPS-адреса. Для надёжности предпочтительнее локальные файлы с понятными правами использования. Не вставляйте JavaScript или iframe в статью.
+Available: `tone`, `harmonics`, `lowpass`, `sound-check`, `harmonics-check`. Do not reuse a quiz if it does not assess this article's topic. New lab types are registered in `components/registry.json` and use the shared library.
 
-Готовый интерактив `harmonics` подключается одной директивой. Повторно использовать его можно в любой статье, по одному экземпляру на страницу. Для нового типа интерактива агент один раз добавляет компонент в `components/registry.json`; обычные публикации изменений кода не требуют.
+## 8. На настоящем синтезаторе
 
-## Практическое применение
+Which real controls implement the principle? Verify names in the actual manual. Explain how the simplified model differs from hardware.
 
-Конкретные шаги: что изменить, что послушать, как проверить результат. Не придумывайте субъективный опыт от имени автора.
+## 9. Практическое задание
 
-## Ключевые выводы
+An independent experiment, one changing parameter, purpose and limits.
 
-- Первый вывод.
-- Второй вывод.
-- Ограничение или важное уточнение.
+## 10. Проверка понимания
 
-Источники из метаданных, дата, время чтения, навигация, Open Graph и Telegram-анонс выводятся автоматически. Чтобы задать время вручную, добавьте `reading_time: 6`; иначе оно рассчитывается по объёму текста. Чтобы добавить обложку, укажите `cover: media/имя.jpg` и заполните `cover_alt`.
+Questions requiring reasoning; supply explanations, not just correct letters.
+
+## 11. Главное
+
+A concise reference list of the underlying principles.
+
+## 12. Источники и границы
+
+Distinguish confirmed facts, models and subjective observations. The source list is generated from YAML below this section.
