@@ -12,6 +12,14 @@
 - Original PNG and three WAV examples retained; original article source archived; old article URL now redirects to revised RU002.
 - Original Synth Basics lessons and primary reference material verified by content research. Hardware examples are manual-based, not claimed physical instrument tests.
 
+## Public deployment checks
+
+- GitHub Actions build and deployment succeeded. All28 anonymous HTTP resource checks returned200 and exactly matched the local build: both languages, both direct lesson URLs, catalog/glossary/about, legacy redirect, PNG/SVG/WAV assets, scripts/styles and sharing kits. Requests carried no cookies or authorization.
+- Safari private window opened the legacy URL and followed its redirect to RU002. Play/Stop and Triangle worked; an actual native mouse drag changed H3 from11.1% to33.3%, and Escape stopped sound.
+- Public in-app browser: language switch preserved Lesson001, all images loaded, three Tone controls mounted, Play/Stop worked and no console errors/warnings were captured.
+- Public WAV verification: all three files decoded with3-second duration and no media errors; Sine advanced to its3-second end after playback.
+- Light/dark switching persisted after reload in local browser checks; search matched full article content and showed an empty-result state correctly. Root respected the selected language.
+
 ## Limits
 
 Physical iPhone/Android touchscreen and audio-route tests are not available in this environment. A synthetic pointer test and narrow browser frame cannot certify those devices. Telegram's actual cached link card and embedded mobile browser have not been tested; no Telegram post was sent. Metadata/public assets can be checked independently, but the client decides whether and when to display a preview.

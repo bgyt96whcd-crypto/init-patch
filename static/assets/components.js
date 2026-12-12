@@ -16,7 +16,7 @@ export class Knob extends HTMLElement {
  }
  ratio(v){return this.log?Math.log(v/this.min)/Math.log(this.max/this.min):(v-this.min)/(this.max-this.min)}
  fromRatio(r){r=clamp(r,0,1);return this.log?this.min*(this.max/this.min)**r:this.min+r*(this.max-this.min)}
- setValue(value,notify=false){this.value=clamp(Math.round(Number(value)/this.step)*this.step,this.min,this.max);if(!this.ready)return;this.dial.style.setProperty('--angle',`${-135+270*this.ratio(this.value)}deg`);this.dial.setAttribute('aria-valuenow',this.value);this.dial.setAttribute('aria-valuetext',`${this.value} ${this.unit}`);this.input.value=Number(this.value.toFixed(5));if(notify)this.dispatchEvent(new CustomEvent('knob-change',{bubbles:true,detail:this.value}))}
+ setValue(value,notify=false){this.value=Number(clamp(Math.round(Number(value)/this.step)*this.step,this.min,this.max).toFixed(6));if(!this.ready)return;this.dial.style.setProperty('--angle',`${-135+270*this.ratio(this.value)}deg`);this.dial.setAttribute('aria-valuenow',this.value);this.dial.setAttribute('aria-valuetext',`${this.value} ${this.unit}`);this.input.value=Number(this.value.toFixed(5));if(notify)this.dispatchEvent(new CustomEvent('knob-change',{bubbles:true,detail:this.value}))}
 }
 customElements.define('ip-knob',Knob);
 export const knob=(label,value,min,max,unit='',step=1,log=false)=>{const n=el('ip-knob',{label,value,min,max,unit,step});if(log)n.setAttribute('log','');return n};
